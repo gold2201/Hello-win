@@ -1,5 +1,0 @@
-from django.apps import AppConfig
-
-
-class SlotConfig(AppConfig):
-    name = "src.apps.slot"

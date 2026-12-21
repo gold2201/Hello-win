@@ -1,0 +1,10 @@
+Django==6.1
+djangorestframework==3.18.0
+djangorestframework-simplejwt[crypto]>=5.5.1
+django-environ==0.11.2
+django-cors-headers>=4.9.0
+drf-spectacular>=0.30.0
+psycopg[binary]==3.2.3
+Pillow>=11.0.0
+channels>=4.3.0
+daphne>=4.2.0
