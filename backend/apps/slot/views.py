@@ -1,4 +1,4 @@
-"""Эндпоинты слота (только для игроков): состояние (с топ-выигрышами) и вращение."""
+"""Эндпоинты слота (только для игроков): состояние (с таблицей выплат) и вращение."""
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -14,7 +14,7 @@ from .serializers import (
     SpinRequestSerializer,
     SpinResponseSerializer,
 )
-from .services import BET_OPTIONS, process_spin
+from .services import BET_OPTIONS, paytable, process_spin
 
 TOP_WINS_LIMIT = 5
 
@@ -33,6 +33,7 @@ class SlotStateView(APIView):
             "balance": profile.balance,
             "total_spins": profile.total_spins,
             "bet_options": BET_OPTIONS,
+            "paytable": paytable(),
             "top_wins": top_wins,
         }
         return Response(SlotStateReadSerializer(data).data)

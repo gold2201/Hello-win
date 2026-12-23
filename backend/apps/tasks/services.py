@@ -5,6 +5,7 @@ import logging
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.users.services import credit_user, lock_profile
@@ -14,6 +15,11 @@ from .serializers import TaskRequestReadSerializer
 
 logger = logging.getLogger(__name__)
 ADMIN_GROUP = "admin_notifications"
+
+
+def available_tasks(user):
+    """Задания, доступные игроку: назначенные ему и общие (без владельца), только активные."""
+    return Task.objects.filter(Q(user=user) | Q(user__isnull=True), is_active=True)
 
 
 def _notify_admins(task_request_id) -> None:
@@ -31,12 +37,13 @@ def _notify_admins(task_request_id) -> None:
 @transaction.atomic
 def submit_task_request(user, task_id) -> TaskRequest:
     """Создаёт заявку; повторная заявка на то же задание, пока есть pending, запрещена."""
-    task = Task.objects.get(pk=task_id)
+    task = available_tasks(user).get(pk=task_id)  # чужие и скрытые задания -> DoesNotExist
     lock_profile(user)  # сериализует параллельные заявки одного пользователя
     if TaskRequest.objects.filter(user=user, task=task, status="pending").exists():
         raise ValueError("Заявка на это задание уже отправлена")
     task_request = TaskRequest.objects.create(user=user, task=task)
-    transaction.on_commit(lambda: _notify_admins(task_request.pk))
+    if task.created_by_id is None:  # заявки на задания админов подарков видны им в панели
+        transaction.on_commit(lambda: _notify_admins(task_request.pk))
     return task_request
 
 

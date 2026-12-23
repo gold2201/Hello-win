@@ -16,5 +16,6 @@ REST_FRAMEWORK = {
         "spin": "1000/min",
         "minigame": "1000/min",
         "link": "1000/min",
+        "public": "1000/min",
     },
 }

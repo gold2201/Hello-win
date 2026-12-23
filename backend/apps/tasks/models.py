@@ -1,4 +1,4 @@
-"""Задания и запросы на их подтверждение."""
+"""Задания (общие или для конкретного игрока от админа подарков) и запросы на их подтверждение."""
 
 from django.db import models
 
@@ -7,9 +7,26 @@ from apps.users.models import User
 
 
 class Task(BaseModel):
+    user = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="tasks",
+        verbose_name="Для игрока (пусто — для всех)",
+    )
+    created_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="created_tasks",
+        verbose_name="Создатель",
+    )
     title = models.CharField(max_length=200, verbose_name="Название")
     description = models.TextField(verbose_name="Описание")
     reward = models.PositiveIntegerField(default=0, verbose_name="Награда (монеты)")
+    is_active = models.BooleanField(default=True, verbose_name="Активно")
 
     class Meta:
         verbose_name = "Задание"
