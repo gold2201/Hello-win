@@ -1,10 +1,10 @@
-"""Админка пользователей и профилей."""
+"""Админка пользователей, профилей и достижений."""
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 
-from .models import PlayerProfile, User
+from .models import PlayerProfile, User, UserAchievement
 
 
 @admin.register(User)
@@ -41,3 +41,12 @@ class PlayerProfileAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
     list_select_related = ("user",)
     ordering = ("user__username",)
+
+
+@admin.register(UserAchievement)
+class UserAchievementAdmin(admin.ModelAdmin):
+    list_display = ("user", "code", "reward", "created_at")
+    list_select_related = ("user",)
+    list_filter = ("code",)
+    search_fields = ("user__username", "code")
+    readonly_fields = ("created_at", "updated_at")

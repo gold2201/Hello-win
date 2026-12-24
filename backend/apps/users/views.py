@@ -1,4 +1,4 @@
-"""Эндпоинты пользователя: сводка, профиль, награда мини-игры, смена ключа."""
+"""Эндпоинты пользователя: сводка, профиль, виджеты, достижения, мини-игра, смена ключа."""
 
 from django.conf import settings
 from drf_spectacular.types import OpenApiTypes
@@ -11,6 +11,8 @@ from rest_framework.views import APIView
 
 from apps.core.permissions import IsPlayer
 
+from .achievements import UnknownAchievementError, achievements_state, claim_achievement
+from .dashboard import build_dashboard
 from .models import User
 from .serializers import UserProfileReadSerializer, UserReadSerializer
 from .services import CooldownError, claim_minigame_reward, regenerate_link_key
@@ -30,6 +32,38 @@ class UserMeView(_CurrentUserMixin, RetrieveAPIView):
 class UserProfileView(_CurrentUserMixin, RetrieveAPIView):
     permission_classes = [IsPlayer]
     serializer_class = UserProfileReadSerializer
+
+
+class DashboardView(APIView):
+    permission_classes = [IsPlayer]
+
+    @extend_schema(
+        tags=["user"],
+        responses=OpenApiTypes.OBJECT,
+        description="Статистика, заявки, достижения и ближайший подарок для профиля.",
+    )
+    def get(self, request):
+        return Response(build_dashboard(request.user, request))
+
+
+class AchievementClaimView(APIView):
+    permission_classes = [IsPlayer]
+
+    @extend_schema(
+        tags=["user"],
+        request=None,
+        responses=OpenApiTypes.OBJECT,
+        description="Забрать награду за выполненное достижение (один раз).",
+    )
+    def post(self, request, code):
+        try:
+            balance = claim_achievement(request.user, code)
+        except UnknownAchievementError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        state = next(a for a in achievements_state(request.user) if a["id"] == code)
+        return Response({"balance": balance, "reward": state["reward"], "achievement": state})
 
 
 class MiniGameRewardView(APIView):
