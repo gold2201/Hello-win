@@ -1,4 +1,4 @@
-"""Пользователь (игрок или админ подарков) и игровой профиль."""
+"""Пользователь (игрок или админ подарков), игровой профиль и полученные достижения."""
 
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import PermissionsMixin
@@ -68,3 +68,23 @@ class PlayerProfile(BaseModel):
 
     def __str__(self):
         return f"Профиль {self.user.username}"
+
+
+class UserAchievement(BaseModel):
+    """Полученное (забранное) достижение; created_at — когда игрок забрал награду."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="achievements", verbose_name="Игрок"
+    )
+    code = models.CharField(max_length=50, verbose_name="Код достижения")
+    reward = models.PositiveIntegerField(default=0, verbose_name="Награда (монеты)")
+
+    class Meta:
+        verbose_name = "Достижение игрока"
+        verbose_name_plural = "Достижения игроков"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "code"], name="uniq_user_achievement")
+        ]
+
+    def __str__(self):
+        return f"{self.user.username}: {self.code}"
