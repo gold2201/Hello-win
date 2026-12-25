@@ -1,158 +1,91 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Базовые стили */
-html, body, #root {
-  margin: 0;
-  padding: 0;
-  min-height: 100vh;
-  width: 100%;
+html, body, #root { margin: 0; padding: 0; min-height: 100vh; width: 100%; }
+body { font-family: 'Nunito', system-ui, sans-serif; background-color: #fdf2f8; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-pink-100 bg-white/90 shadow-md; }
+  .btn-primary {
+    @apply rounded-xl bg-pink-500 px-6 py-2 font-bold text-white shadow-md transition
+      hover:bg-pink-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-outline {
+    @apply rounded-full border-2 border-pink-400 px-5 py-2 font-semibold text-pink-500 transition
+      hover:bg-pink-100;
+  }
+  .input {
+    @apply w-full rounded-xl border border-pink-200 bg-pink-50/50 px-4 py-2.5 text-gray-800
+      focus:outline-none focus:ring-2 focus:ring-pink-400;
+  }
+  .sound-toggle {
+    @apply relative block overflow-hidden rounded-2xl p-[3px] shadow-md transition-transform
+      hover:scale-105 active:scale-95;
+  }
 }
 
-body {
-  font-family: 'Nunito', sans-serif;
-  background-color: #fdf2f8; /* нежно-розовый фон */
-}
-
-/* Кастомные анимации */
+/* Все анимации только transform/opacity — не вызывают перерасчёт layout. */
 @keyframes float {
-  0% { transform: translateY(0) rotate(0deg); }
+  0%, 100% { transform: translateY(0) rotate(0deg); }
   50% { transform: translateY(-20px) rotate(5deg); }
-  100% { transform: translateY(0) rotate(0deg); }
 }
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-float-delay {
-  animation: float 8s ease-in-out infinite;
-  animation-delay: 2s;
-}
-
-@keyframes bounce-slow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-15px); }
-}
-
-.animate-bounce-slow {
-  animation: bounce-slow 3s ease-in-out infinite;
-}
-
-@keyframes pulse-soft {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 105, 180, 0.7); }
-  50% { box-shadow: 0 0 0 15px rgba(255, 105, 180, 0); }
-}
-
-.animate-pulse-soft {
-  animation: pulse-soft 2s infinite;
-}
-
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.6s ease-out;
-}
-
+@keyframes bounce-slow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+@keyframes pulse-soft { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes fade-in-up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-10px); }
-  40% { transform: translateX(10px); }
-  60% { transform: translateX(-5px); }
-  80% { transform: translateX(5px); }
+  20% { transform: translateX(-10px); } 40% { transform: translateX(10px); }
+  60% { transform: translateX(-5px); } 80% { transform: translateX(5px); }
 }
-
-.animate-shake {
-  animation: shake 0.5s ease-in-out;
-}
-
-@keyframes spin-slow {
-  0% { transform: rotate(0deg); }
-  50% { transform: rotate(5deg); }
-  100% { transform: rotate(0deg); }
-}
-
-.animate-spin-slow {
-  animation: spin-slow 0.3s ease-in-out infinite;
-}
-
-/* Вращение символов внутри ячеек */
-@keyframes reel-spin {
-  0% { transform: translateY(-100%); opacity: 0; }
-  50% { transform: translateY(0); opacity: 1; }
-  100% { transform: translateY(100%); opacity: 0; }
-}
-
-.animate-reel-spin {
-  animation: reel-spin 0.4s linear infinite;
-}
-
-/* Конфетти при выигрыше */
+@keyframes jump-once { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
 @keyframes confetti-fall {
-  0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  from { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+  to { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+@keyframes float-up { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-100px); opacity: 0; } }
+@keyframes big-win-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 105, 180, 0.7); }
+  50% { box-shadow: 0 0 30px 15px rgba(255, 105, 180, 0.4); }
+}
+@keyframes sound-ring {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.animate-float { animation: float 6s ease-in-out infinite; will-change: transform; }
+.animate-float-delay { animation: float 8s ease-in-out 2s infinite; will-change: transform; }
+.animate-bounce-slow { animation: bounce-slow 3s ease-in-out infinite; }
+.animate-pulse-soft { animation: pulse-soft 2s ease-in-out infinite; }
+.animate-fade-in-up { animation: fade-in-up 0.6s ease-out; }
+.animate-shake { animation: shake 0.5s ease-in-out; }
+.animate-jump-once { animation: jump-once 0.3s ease-out; }
+.animate-big-win { animation: big-win-glow 1s ease-in-out infinite; }
+
+/* Кнопка звука: вращающееся радужное кольцо (включён) / приглушённое (выключен). */
+.sound-toggle__glow {
+  position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1;
+  background: conic-gradient(#ff69b4, #ffd700, #00e5ff, #a855f7, #ff69b4);
+  animation: sound-ring 3s linear infinite; will-change: transform;
+}
+.sound-toggle[data-on='false'] .sound-toggle__glow {
+  animation-play-state: paused; filter: grayscale(0.8); opacity: 0.6;
+}
+.sound-toggle__inner {
+  position: relative; display: block; border-radius: 13px; background: #fff; padding: 0.5rem 1rem;
 }
 
 .confetti {
-  position: fixed;
-  top: -10px;
-  width: 10px;
-  height: 10px;
-  background: #ff69b4;
-  animation: confetti-fall 2s linear forwards;
-  pointer-events: none;
+  position: fixed; top: -10px; width: 10px; height: 10px; pointer-events: none; z-index: 60;
+  animation: confetti-fall 2s linear forwards; will-change: transform;
 }
-
-/* Градиентный текст для заголовка */
-@keyframes gradient-text {
-  0% { color: #ff69b4; }
-  50% { color: #ff1493; }
-  100% { color: #ff69b4; }
-}
-
-.animate-gradient-text {
-  animation: gradient-text 3s ease-in-out infinite;
-}
-
-/* Усиленный эффект при крупном выигрыше */
-@keyframes big-win-glow {
-  0% { box-shadow: 0 0 0 0 rgba(255, 105, 180, 0.7); }
-  50% { box-shadow: 0 0 30px 15px rgba(255, 105, 180, 0.4); }
-  100% { box-shadow: 0 0 0 0 rgba(255, 105, 180, 0.7); }
-}
-
-.animate-big-win {
-  animation: big-win-glow 1s ease-in-out infinite;
-}
-
-/* Прыжок картинки */
-@keyframes jump-once {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.2); }
-  100% { transform: scale(1); }
-}
-
-.animate-jump-once {
-  animation: jump-once 0.3s ease-out;
-}
-
-/* Взлетающие слова */
-@keyframes float-up {
-  0% { transform: translateY(0); opacity: 1; }
-  100% { transform: translateY(-100px); opacity: 0; }
-}
-
 .tap-text {
-  position: fixed;
-  font-weight: bold;
-  color: #ff69b4;
+  position: fixed; font-weight: bold; color: #ff69b4; z-index: 60; pointer-events: none;
   animation: float-up 0.8s ease-out forwards;
-  pointer-events: none;
-  z-index: 60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-layer { display: none; }
+  .animate-float, .animate-float-delay, .animate-bounce-slow, .animate-pulse-soft,
+  .animate-big-win, .confetti, .sound-toggle__glow { animation: none; }
 }

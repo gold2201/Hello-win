@@ -39,3 +39,10 @@ yarn-error.log*
 # Локальные файлы окружения фронта
 frontend/.env.local
 frontend/.env.*.local
+
+# Кэши и артефакты тестов
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+*.sqlite3
