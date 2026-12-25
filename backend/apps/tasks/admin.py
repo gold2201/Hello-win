@@ -8,9 +8,11 @@ from .services import process_task_request
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    list_display = ("title", "reward", "created_at", "updated_at")
-    search_fields = ("title", "description")
-    list_editable = ("reward",)
+    list_display = ("title", "user", "created_by", "reward", "is_active", "created_at")
+    list_select_related = ("user", "created_by")
+    list_filter = ("is_active",)
+    search_fields = ("title", "description", "user__username")
+    list_editable = ("reward", "is_active")
     readonly_fields = ("created_at", "updated_at")
 
 

@@ -1,4 +1,10 @@
-"""Игровая логика слота 4x4: генерация поля, подсчёт выигрыша, атомарный спин."""
+"""
+Игровая логика слота 4x4: генерация поля, подсчёт выигрыша, атомарный спин.
+
+Экономика: платят только серии из 3 и 4 одинаковых символов (пары не платят).
+Теоретический возврат (RTP) ≈ 95.3%, выигрышных спинов ≈ 55%, «в плюс» ≈ 32%.
+Все множители кратны 0.2, поэтому для каждой ставки из BET_OPTIONS выплата — целое число монет.
+"""
 
 import random
 from decimal import ROUND_HALF_UP, Decimal
@@ -16,21 +22,22 @@ _rng = random.SystemRandom()
 
 
 class SymbolConfig(TypedDict):
+    id: str
     symbol: str
     weight: int
     multipliers: dict[int, Decimal]
 
 
-def _mult(a: str, b: str, c: str) -> dict[int, Decimal]:
-    return {2: Decimal(a), 3: Decimal(b), 4: Decimal(c)}
+def _mult(pair: str, triple: str, quad: str) -> dict[int, Decimal]:
+    return {2: Decimal(pair), 3: Decimal(triple), 4: Decimal(quad)}
 
 
 SYMBOLS: list[SymbolConfig] = [
-    {"symbol": "🍒", "weight": 30, "multipliers": _mult("0.1", "0.4", "1.5")},
-    {"symbol": "🍋", "weight": 25, "multipliers": _mult("0.2", "0.6", "2.0")},
-    {"symbol": "🔔", "weight": 20, "multipliers": _mult("0.3", "1.2", "4.0")},
-    {"symbol": "💎", "weight": 15, "multipliers": _mult("0.4", "1.5", "8.0")},
-    {"symbol": "7️", "weight": 10, "multipliers": _mult("0.7", "2.0", "15.0")},
+    {"id": "cherry", "symbol": "🍒", "weight": 30, "multipliers": _mult("0", "0.6", "1.0")},
+    {"id": "lemon", "symbol": "🍋", "weight": 25, "multipliers": _mult("0", "0.8", "2.0")},
+    {"id": "bell", "symbol": "🔔", "weight": 20, "multipliers": _mult("0", "1.6", "4.0")},
+    {"id": "diamond", "symbol": "💎", "weight": 15, "multipliers": _mult("0", "3.2", "10.0")},
+    {"id": "seven", "symbol": "7\ufe0f", "weight": 10, "multipliers": _mult("0", "5.0", "25.0")},
 ]
 _SYMBOL_NAMES = [s["symbol"] for s in SYMBOLS]
 _WEIGHTS = [s["weight"] for s in SYMBOLS]
@@ -43,6 +50,18 @@ def generate_matrix() -> list[list[str]]:
 
 def _get_multiplier(symbol: str, length: int) -> Decimal:
     return _MULTIPLIERS.get(symbol, {}).get(length, Decimal("0"))
+
+
+def paytable() -> list[dict[str, Any]]:
+    """Таблица выплат для клиента (только платящие серии)."""
+    return [
+        {
+            "id": s["id"],
+            "symbol": s["symbol"],
+            "multipliers": {str(n): float(m) for n, m in s["multipliers"].items() if m > 0},
+        }
+        for s in SYMBOLS
+    ]
 
 
 def _find_runs(line: list[str]) -> list[tuple[str, int, int]]:
@@ -67,6 +86,8 @@ def calculate_win(matrix: list[list[str]], bet: int) -> dict[str, Any]:
     for direction, index, line in lines:
         for symbol, length, start in _find_runs(line):
             multiplier = _get_multiplier(symbol, length)
+            if multiplier == 0:  # пары и прочее неплатящее
+                continue
             win = Decimal(bet) * multiplier
             combinations.append(
                 {

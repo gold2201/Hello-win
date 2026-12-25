@@ -12,6 +12,7 @@ class SlotStateReadSerializer(serializers.Serializer):
     balance = serializers.IntegerField()
     total_spins = serializers.IntegerField()
     bet_options = serializers.ListField(child=serializers.IntegerField())
+    paytable = serializers.ListField(child=serializers.DictField())
     top_wins = SlotSpinReadSerializer(many=True)
 
 

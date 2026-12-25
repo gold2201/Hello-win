@@ -122,6 +122,8 @@ REST_FRAMEWORK = {
         "minigame": env("THROTTLE_MINIGAME", default="30/min"),
         # ввод ключей привязки и смена ключа (защита от перебора)
         "link": env("THROTTLE_LINK", default="10/min"),
+        # публичная статистика для главной страницы
+        "public": env("THROTTLE_PUBLIC", default="60/min"),
     },
 }
 
@@ -167,6 +169,22 @@ USE_X_FORWARDED_HOST = True
 MINIGAME_REWARD = env.int("MINIGAME_REWARD", default=100)
 MINIGAME_COOLDOWN_SECONDS = env.int("MINIGAME_COOLDOWN_SECONDS", default=30)
 STARTING_BALANCE = env.int("STARTING_BALANCE", default=100)
+
+# Экономика (см. apps/core/economy.py). Всё считается от «цены спина» — минимальной ставки.
+# Слот возвращает ~95% ставок (RTP), поэтому спин «стоит» игроку в среднем 5% ставки,
+# а реальные деньги в игру приходят только из старта, мини-игры и заданий.
+ECONOMY_SPIN_COST = env.int("ECONOMY_SPIN_COST", default=5)
+# минимум награды за задание = 5 спинов; минимум цены подарка = 30 спинов (больше стартовых
+# монет, чтобы новичок не мог купить подарок сразу)
+MIN_TASK_REWARD = env.int("MIN_TASK_REWARD", default=ECONOMY_SPIN_COST * 5)
+MIN_GIFT_PRICE = env.int("MIN_GIFT_PRICE", default=ECONOMY_SPIN_COST * 30)
+# спинов для подарка: не меньше, чем хватает на стартовый баланс на минимальных ставках (20),
+# и не больше 50 — столько спинов делают ≥95% игроков, ставящих минимум на стартовые монеты
+MIN_GIFT_SPINS = env.int("MIN_GIFT_SPINS", default=STARTING_BALANCE // ECONOMY_SPIN_COST)
+MAX_GIFT_SPINS = env.int("MAX_GIFT_SPINS", default=50)
+
+# Публичная лента крупных выигрышей на главной (имена скрыты: «pl***»). False — лента отключена.
+PUBLIC_WINS_FEED = env.bool("PUBLIC_WINS_FEED", default=True)
 
 LOGGING = {
     "version": 1,

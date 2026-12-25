@@ -4,6 +4,7 @@ import io
 import uuid
 
 import pytest
+from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from PIL import Image
@@ -14,6 +15,17 @@ from apps.gifts.models import Gift, GiftPurchase
 from apps.users.models import User
 
 pytestmark = pytest.mark.django_db
+
+
+def _gift_payload(**overrides):
+    payload = {
+        "name": "Cup",
+        "description": "d",
+        "price": settings.MIN_GIFT_PRICE,
+        "required_spins": settings.MIN_GIFT_SPINS,
+        "quantity": 2,
+    }
+    return {**payload, **overrides}
 
 
 def _link(admin_api, player, key=None):
@@ -59,40 +71,38 @@ def test_cannot_link_inactive_player(gift_admin_api, user):
 
 def test_create_gift_shows_up_in_player_store(gift_admin_api, gift_admin, api, user):
     _link(gift_admin_api, user)
-    resp = gift_admin_api.post(
-        _gifts_url(user),
-        {"name": "Cup", "description": "d", "price": 40, "required_spins": 3, "quantity": 2},
-        format="json",
-    )
+    resp = gift_admin_api.post(_gifts_url(user), _gift_payload(), format="json")
     assert resp.status_code == 201 and resp.data["is_active"] is True
     gift = Gift.objects.get(pk=resp.data["id"])
     assert gift.user == user and gift.created_by == gift_admin
     assert [g["name"] for g in api.get(reverse("gift_list")).data] == ["Cup"]
-    players = gift_admin_api.get(reverse("gift_admin_players")).data
-    assert players[0]["gifts_count"] == 1
+    assert gift_admin_api.get(reverse("gift_admin_players")).data[0]["gifts_count"] == 1
 
 
 def test_create_gift_with_image_multipart_defaults_active(gift_admin_api, user, settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     _link(gift_admin_api, user)
-    resp = gift_admin_api.post(
-        _gifts_url(user), {"name": "Pic", "quantity": 1, "image": _png()}, format="multipart"
-    )
+    payload = _gift_payload(name="Pic", quantity=1, image=_png())
+    resp = gift_admin_api.post(_gifts_url(user), payload, format="multipart")
     assert resp.status_code == 201
     assert resp.data["is_active"] is True and "/media/gifts/" in resp.data["image_url"]
 
 
 def test_create_gift_validation_and_unlinked_player(gift_admin_api, user):
-    assert gift_admin_api.post(_gifts_url(user), {"name": "x"}, format="json").status_code == 404
+    assert gift_admin_api.post(_gifts_url(user), _gift_payload(), format="json").status_code == 404
     _link(gift_admin_api, user)
-    assert gift_admin_api.post(_gifts_url(user), {"price": 1}, format="json").status_code == 400
-    bad = {"name": "x", "price": -5, "quantity": 1}
-    assert gift_admin_api.post(_gifts_url(user), bad, format="json").status_code == 400
+    no_name = _gift_payload()
+    del no_name["name"]
+    assert gift_admin_api.post(_gifts_url(user), no_name, format="json").status_code == 400
+    assert (
+        gift_admin_api.post(_gifts_url(user), _gift_payload(price=-5), format="json").status_code
+        == 400
+    )
 
 
 def test_gift_list_only_shows_own_gifts(gift_admin_api, gift_admin, user):
     _link(gift_admin_api, user)
-    other, other_api = _other_admin()
+    other, _ = _other_admin()
     GiftAdminLink.objects.create(admin=other, player=user)
     Gift.objects.create(user=user, created_by=gift_admin, name="mine", quantity=1)
     Gift.objects.create(user=user, created_by=other, name="theirs", quantity=1)
@@ -107,7 +117,9 @@ def test_patch_own_gift_only(gift_admin_api, gift_admin, user):
     GiftAdminLink.objects.create(admin=other, player=user)
     gift = Gift.objects.create(user=user, created_by=gift_admin, name="old", quantity=1)
     url = reverse("gift_admin_gift", args=[gift.id])
-    resp = gift_admin_api.patch(url, {"name": "new", "price": 7}, format="json")
+    resp = gift_admin_api.patch(
+        url, {"name": "new", "price": settings.MIN_GIFT_PRICE + 50}, format="json"
+    )
     assert resp.status_code == 200 and resp.data["name"] == "new" and resp.data["is_active"] is True
     assert other_api.patch(url, {"name": "hack"}, format="json").status_code == 404
     foreign = Gift.objects.create(user=user, name="django", quantity=1)
@@ -160,7 +172,7 @@ def test_regenerating_key_keeps_existing_links(gift_admin_api, api, user):
     old_key = user.link_key
     api.post(reverse("link_key_regenerate"))
     assert len(gift_admin_api.get(reverse("gift_admin_players")).data) == 1
-    other, other_api = _other_admin()
+    _, other_api = _other_admin()
     assert _link(other_api, user, old_key).status_code == 404  # старый ключ не работает
 
 

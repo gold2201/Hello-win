@@ -14,7 +14,7 @@ class PlayerKeyNotFoundError(LookupError):
 
 
 def link_player(admin, raw_key: str) -> GiftAdminLink:
-    """Подключает игрока по ключу. Бросает PlayerKeyNotFound / ValueError."""
+    """Подключает игрока по ключу. Бросает PlayerKeyNotFoundError / ValueError."""
     key = normalize_link_key(raw_key)
     player = User.objects.filter(link_key=key, role=User.Role.PLAYER, is_active=True).first()
     if player is None:

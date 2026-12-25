@@ -15,7 +15,7 @@ from .serializers import (
     TaskRequestCreateSerializer,
     TaskRequestReadSerializer,
 )
-from .services import process_task_request, submit_task_request
+from .services import available_tasks, process_task_request, submit_task_request
 
 _REQUESTS = TaskRequest.objects.select_related("user", "task")
 
@@ -25,7 +25,8 @@ class TaskListView(APIView):
 
     @extend_schema(responses=TaskReadSerializer(many=True), tags=["tasks"])
     def get(self, request):
-        return Response(TaskReadSerializer(Task.objects.order_by("reward"), many=True).data)
+        tasks = available_tasks(request.user).order_by("reward")
+        return Response(TaskReadSerializer(tasks, many=True).data)
 
 
 class UserTaskRequestListView(APIView):
